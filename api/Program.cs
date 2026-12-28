@@ -1,3 +1,5 @@
+using MySqlConnector;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
@@ -35,6 +37,15 @@ app.MapGet("/weatherforecast", () =>
 })
 .WithName("GetWeatherForecast")
 .WithOpenApi();
+
+app.MapGet("/salud", () =>
+{
+    var cadena = builder.Configuration.GetConnectionString("PuntoVenta");
+    using var conexion = new MySqlConnection(cadena);
+    conexion.Open();
+    var cmd = new MySqlCommand("SELECT DATABASE()", conexion);
+    return cmd.ExecuteScalar();
+});
 
 app.Run();
 
