@@ -47,9 +47,39 @@ app.MapGet("/salud", () =>
     return cmd.ExecuteScalar();
 });
 
+app.MapGet("/productos", () =>
+{
+    string queryString = "SELECT * FROM productos;";
+    var cadena = builder.Configuration.GetConnectionString("PuntoVenta");
+    using var conexion = new MySqlConnection(cadena);
+    conexion.Open();
+
+    MySqlCommand cmd = new MySqlCommand(queryString, conexion);
+    using MySqlDataReader reader = cmd.ExecuteReader();
+
+    List<Producto> productos = new List<Producto>();
+    
+    while (reader.Read())
+    {
+        productos.Add(new Producto(
+            id: reader.GetInt32("id"),
+            nombre: reader.GetString("nombre"),
+            precio: reader.GetDecimal("precio"),
+            stock: reader.GetInt32("stock")
+        ));
+    }
+    
+    return productos;
+});
+
 app.Run();
 
 record WeatherForecast(DateOnly Date, int TemperatureC, string? Summary)
 {
     public int TemperatureF => 32 + (int)(TemperatureC / 0.5556);
+}
+
+record Producto(int id, string nombre, decimal precio, int stock)
+{
+    
 }
