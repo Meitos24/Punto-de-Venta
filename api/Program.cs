@@ -72,6 +72,19 @@ app.MapGet("/productos", () =>
     return productos;
 });
 
+app.MapPost("/productos", async (ProductoNuevo p) =>
+{
+    var cadena = builder.Configuration.GetConnectionString("PuntoVenta");
+    using var connection = new MySqlConnection(cadena);
+    await connection.OpenAsync();
+    using var command = new MySqlCommand("INSERT INTO productos (nombre, precio, stock) VALUES (@nombre, @precio, @stock)", connection);
+    command.Parameters.AddWithValue("@nombre", p.nombre);
+    command.Parameters.AddWithValue("@precio", p.precio);
+    command.Parameters.AddWithValue("@stock", p.stock);
+
+    await command.ExecuteNonQueryAsync();
+});
+
 app.Run();
 
 record WeatherForecast(DateOnly Date, int TemperatureC, string? Summary)
@@ -83,3 +96,5 @@ record Producto(int id, string nombre, decimal precio, int stock)
 {
     
 }
+
+record ProductoNuevo(string nombre, decimal precio, int stock);
