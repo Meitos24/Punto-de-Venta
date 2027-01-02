@@ -74,15 +74,25 @@ app.MapGet("/productos", () =>
 
 app.MapPost("/productos", async (ProductoNuevo p) =>
 {
-    var cadena = builder.Configuration.GetConnectionString("PuntoVenta");
-    using var connection = new MySqlConnection(cadena);
-    await connection.OpenAsync();
-    using var command = new MySqlCommand("INSERT INTO productos (nombre, precio, stock) VALUES (@nombre, @precio, @stock)", connection);
-    command.Parameters.AddWithValue("@nombre", p.nombre);
-    command.Parameters.AddWithValue("@precio", p.precio);
-    command.Parameters.AddWithValue("@stock", p.stock);
+    try
+    {
+        var cadena = builder.Configuration.GetConnectionString("PuntoVenta");
+        using var connection = new MySqlConnection(cadena);
+        await connection.OpenAsync();
+        using var command = new MySqlCommand("INSERT INTO productos (nombre, precio, stock) VALUES (@nombre, @precio, @stock)", connection);
+        command.Parameters.AddWithValue("@nombre", p.nombre);
+        command.Parameters.AddWithValue("@precio", p.precio);
+        command.Parameters.AddWithValue("@stock", p.stock);
 
-    await command.ExecuteNonQueryAsync();
+        await command.ExecuteNonQueryAsync();
+    }
+    catch (MySqlException e)
+    {
+        if (e.ErrorCode == MySqlErrorCode.DuplicateKeyEntry) return Results.Conflict("El nombre del producto está duplicado");
+        throw;
+    }
+
+    return Results.Ok();
 });
 
 app.Run();
