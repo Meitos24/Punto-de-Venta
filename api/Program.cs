@@ -47,9 +47,69 @@ app.MapGet("/salud", () =>
     return cmd.ExecuteScalar();
 });
 
+app.MapGet("/productos", () =>
+{
+    string queryString = "SELECT * FROM productos;";
+    var cadena = builder.Configuration.GetConnectionString("PuntoVenta");
+    using var conexion = new MySqlConnection(cadena);
+    conexion.Open();
+
+    MySqlCommand cmd = new MySqlCommand(queryString, conexion);
+    using MySqlDataReader reader = cmd.ExecuteReader();
+
+    List<Producto> productos = new List<Producto>();
+    
+    while (reader.Read())
+    {
+        productos.Add(new Producto(
+            id: reader.GetInt32("id"),
+            nombre: reader.GetString("nombre"),
+            precio: reader.GetDecimal("precio"),
+            stock: reader.GetInt32("stock")
+        ));
+    }
+    
+    return productos;
+});
+
+app.MapPost("/productos", async (ProductoNuevo p) =>
+{
+    if (!p.EsValido()) return Results.BadRequest("El producto no es válido");
+    
+    try
+    {
+        var cadena = builder.Configuration.GetConnectionString("PuntoVenta");
+        using var connection = new MySqlConnection(cadena);
+        await connection.OpenAsync();
+        using var command = new MySqlCommand("INSERT INTO productos (nombre, precio, stock) VALUES (@nombre, @precio, @stock)", connection);
+        command.Parameters.AddWithValue("@nombre", p.nombre);
+        command.Parameters.AddWithValue("@precio", p.precio);
+        command.Parameters.AddWithValue("@stock", p.stock);
+
+        await command.ExecuteNonQueryAsync();
+    }
+    catch (MySqlException e)
+    {
+        if (e.ErrorCode == MySqlErrorCode.DuplicateKeyEntry) return Results.Conflict("El nombre del producto está duplicado");
+        throw;
+    }
+
+    return Results.Ok();
+});
+
 app.Run();
 
 record WeatherForecast(DateOnly Date, int TemperatureC, string? Summary)
 {
     public int TemperatureF => 32 + (int)(TemperatureC / 0.5556);
+}
+
+record Producto(int id, string nombre, decimal precio, int stock);
+
+public record ProductoNuevo(string nombre, decimal precio, int stock)
+{
+    public bool EsValido()
+    {
+        return !string.IsNullOrWhiteSpace(nombre) && precio > 0 && stock >= 0;
+    }
 }
