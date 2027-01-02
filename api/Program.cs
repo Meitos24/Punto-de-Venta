@@ -74,6 +74,8 @@ app.MapGet("/productos", () =>
 
 app.MapPost("/productos", async (ProductoNuevo p) =>
 {
+    if (!p.EsValido()) return Results.BadRequest("El producto no es válido");
+    
     try
     {
         var cadena = builder.Configuration.GetConnectionString("PuntoVenta");
@@ -102,9 +104,12 @@ record WeatherForecast(DateOnly Date, int TemperatureC, string? Summary)
     public int TemperatureF => 32 + (int)(TemperatureC / 0.5556);
 }
 
-record Producto(int id, string nombre, decimal precio, int stock)
-{
-    
-}
+record Producto(int id, string nombre, decimal precio, int stock);
 
-record ProductoNuevo(string nombre, decimal precio, int stock);
+public record ProductoNuevo(string nombre, decimal precio, int stock)
+{
+    public bool EsValido()
+    {
+        return !string.IsNullOrWhiteSpace(nombre) && precio > 0 && stock >= 0;
+    }
+}

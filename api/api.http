@@ -8,9 +8,9 @@ POST http://localhost:5253/productos
 Content-Type: application/json
 
 {
-  "nombre": "Boing de mango",
-  "precio": 14.50,
-  "stock": 40
+  "nombre": "prueba1",
+  "precio": -5,
+  "stock": 60
 }
 
 ###
